@@ -373,7 +373,7 @@ function load(){
     if(d.finished) FIN_TYPES.forEach(t=>{ if(d.finished[t]) base.finished[t] = { in:Number(d.finished[t].in)||0, out:Number(d.finished[t].out)||0, perBag:Number(d.finished[t].perBag)||0 }; });
     if(Array.isArray(d.products)) base.products = d.products.map(fixProduct);
     const s = d.settings || {};
-    base.settings = { bom: { ...JSON.parse(JSON.stringify(DEFAULT_BOM)), ...(s.bom||{}) } };
+    base.settings = { bom: { ...JSON.parse(JSON.stringify(DEFAULT_BOM)), ...(s.bom||{}) }, lastExport: s.lastExport || '' };
     ensureBagItems(base);
   }catch(e){}
   return base;
@@ -573,6 +573,12 @@ function renderHome(){
           <span class="due">${esc((STATUS[j.status]||STATUS.waiting).label)}</span></span>
         </button>`;
       }).join('') : `<div class="empty"><div class="big">🗂️</div>مفيش تسليمات قريبة</div>`}
+
+    ${(()=>{ const le = (state.settings&&state.settings.lastExport)||''; const days = le ? dayDiff(le, today()) : null; const stale = !le || (days!==null && days>=14);
+      return stale ? `<div class="note" style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+        <div>${le? 'آخر نسخة احتياطية كانت من '+num(days)+' يوم.' : 'ماخدتش نسخة احتياطية لسه.'} البيانات على الموبايل بس — لو اتمسحت، تروح.</div>
+        <button class="btn sm primary" id="btnBackupNow" style="flex:0 0 auto">خد نسخة</button>
+      </div>` : ''; })()}
 
     <div class="section-title"><span>المخزن</span><a class="link" data-go="stock">افتح المخزن</a></div>
     ${low.length ? low.slice(0,4).map(p=>`<div class="item" style="margin-bottom:10px">
@@ -1723,11 +1729,12 @@ function openSettings(){
       <button type="submit" class="btn primary block" style="margin-top:12px">حفظ الإعدادات</button>
     </form>
     <div class="section-title"><span>نسخة احتياطية</span></div>
-    <div class="hint">البيانات محفوظة على الموبايل ده بس. صدّر نسخة كل فترة، أو استوردها على موبايل جديد.</div>
+    <div class="note" style="margin-top:0"><b>كل بياناتك محفوظة على الموبايل ده بس، مفيش سيرفر.</b><br>لو مسحت بيانات المتصفح، أو مسحت التطبيق من الشاشة، أو غيّرت الموبايل — كل حاجة تروح ومش هترجع. عشان كده صدّر نسخة كل فترة، وتقدر ترجعها بأي وقت من "استورد".</div>
     <div class="backup-row">
-      <button class="btn primary" id="btnExport">صدّر</button>
-      <button class="btn ghost" id="btnImport">استورد</button>
+      <button class="btn primary" id="btnExport">صدّر نسخة</button>
+      <button class="btn ghost" id="btnImport">استورد نسخة</button>
     </div>
+    <div class="hint" style="margin-top:8px">${state.settings && state.settings.lastExport ? 'آخر نسخة: '+esc(state.settings.lastExport) : 'لسه ماخدتش أي نسخة'}</div>
     <input type="file" id="importFile" accept="application/json,.json" style="display:none">
     <div class="hint" style="margin-top:10px">عندك ${num(state.jobs.length)} شغلة و ${num(state.parts.length)} مستلزم.</div>
     <button class="btn danger block" id="btnWipe" style="margin-top:14px">امسح كل البيانات</button>
@@ -1773,7 +1780,10 @@ function doExport(){
   a.download = 'shoghli-backup-' + today() + '.json';
   document.body.appendChild(a); a.click();
   setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
-  toast('النسخة اتنزلت');
+  state.settings = state.settings || {};
+  state.settings.lastExport = today();
+  save();
+  toast('النسخة اتنزلت في التنزيلات');
 }
 function doImport(file){
   const reader = new FileReader();
@@ -1794,7 +1804,7 @@ function load2(d){
   base.jobs = d.jobs || [];
   if(Array.isArray(d.parts) && d.parts.length) base.parts = d.parts;
   const s = d.settings || {};
-  base.settings = { bom: { ...JSON.parse(JSON.stringify(DEFAULT_BOM)), ...(s.bom||{}) } };
+  base.settings = { bom: { ...JSON.parse(JSON.stringify(DEFAULT_BOM)), ...(s.bom||{}) }, lastExport: s.lastExport || '' };
   if(d.finished) FIN_TYPES.forEach(t=>{ if(d.finished[t]) base.finished[t] = { in:Number(d.finished[t].in)||0, out:Number(d.finished[t].out)||0, perBag:Number(d.finished[t].perBag)||0 }; });
   if(Array.isArray(d.products)) base.products = d.products.map(fixProduct);
   ensureBagItems(base);
@@ -1923,7 +1933,7 @@ document.addEventListener('click', e=>{
     }
     return;
   }
-  if(t.closest('#btnExport')){ doExport(); return; }
+  if(t.closest('#btnExport') || t.closest('#btnBackupNow')){ doExport(); return; }
   if(t.closest('#btnImport')){ document.getElementById('importFile').click(); return; }
   if(t.closest('#btnWipe')){
     if(confirm('هيتم مسح كل الشغل والمخزن من الموبايل. متأكد؟')){
