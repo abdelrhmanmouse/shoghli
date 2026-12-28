@@ -373,7 +373,7 @@ function load(){
     if(d.finished) FIN_TYPES.forEach(t=>{ if(d.finished[t]) base.finished[t] = { in:Number(d.finished[t].in)||0, out:Number(d.finished[t].out)||0, perBag:Number(d.finished[t].perBag)||0 }; });
     if(Array.isArray(d.products)) base.products = d.products.map(fixProduct);
     const s = d.settings || {};
-    base.settings = { bom: { ...JSON.parse(JSON.stringify(DEFAULT_BOM)), ...(s.bom||{}) }, lastExport: s.lastExport || '' };
+    base.settings = { bom: { ...JSON.parse(JSON.stringify(DEFAULT_BOM)), ...(s.bom||{}) }, lastExport: s.lastExport || '', driveLinked: !!s.driveLinked, driveLast: s.driveLast || '' };
     ensureBagItems(base);
   }catch(e){}
   return base;
@@ -399,7 +399,7 @@ function fixProduct(pr){
     log: Array.isArray(pr.log) ? pr.log.slice(-60) : [],
     lastBuy: pr.lastBuy || '', createdAt: pr.createdAt || Date.now() };
 }
-function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){ toast('مش قادر أحفظ البيانات'); } }
+function save(skipSync){ try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){ toast('مش قادر أحفظ البيانات'); } if(!skipSync && typeof scheduleDriveSync==='function') scheduleDriveSync(); }
 
 /* ================= utils ================= */
 const nf = new Intl.NumberFormat('en-US', { maximumFractionDigits:2 });
@@ -574,6 +574,10 @@ function renderHome(){
         </button>`;
       }).join('') : `<div class="empty"><div class="big">🗂️</div>مفيش تسليمات قريبة</div>`}
 
+    ${(driveLinked() && !state.jobs.length) ? `<div class="note" style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+        <div>في نسخة محفوظة على Google Drive. تحب ترجّعها على الموبايل ده؟</div>
+        <button class="btn sm primary" id="btnDriveRestore" style="flex:0 0 auto">استرجع</button>
+      </div>` : ''}
     ${(()=>{ const le = (state.settings&&state.settings.lastExport)||''; const days = le ? dayDiff(le, today()) : null; const stale = !le || (days!==null && days>=14);
       return stale ? `<div class="note" style="display:flex;align-items:center;justify-content:space-between;gap:10px">
         <div>${le? 'آخر نسخة احتياطية كانت من '+num(days)+' يوم.' : 'ماخدتش نسخة احتياطية لسه.'} البيانات على الموبايل بس — لو اتمسحت، تروح.</div>
@@ -1707,6 +1711,132 @@ function saveProdForm(form){
   save(); closeSheet(); render(); toast('اتحفظ');
 }
 
+/* ---------- مزامنة Google Drive ---------- */
+const DRIVE_CLIENT_ID = '912434637886-rm023i7j2aah6ofg7n0vcuq5ci5n1p54.apps.googleusercontent.com';
+const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
+const DRIVE_FILE = 'shoghli-backup.json';
+let gToken = null, gExp = 0, gFileId = null, gTimer = null, gBusy = false;
+
+function driveLinked(){ return !!(state.settings && state.settings.driveLinked); }
+function driveReady(){ return !!(gToken && Date.now() < gExp); }
+function driveLast(){ return (state.settings && state.settings.driveLast) || ''; }
+
+function loadGis(){
+  return new Promise((res, rej)=>{
+    if(window.google && google.accounts && google.accounts.oauth2) return res();
+    const sc = document.createElement('script');
+    sc.src = 'https://accounts.google.com/gsi/client';
+    sc.async = true;
+    sc.onload = ()=>res();
+    sc.onerror = ()=>rej(new Error('gis'));
+    document.head.appendChild(sc);
+  });
+}
+
+async function driveConnect(){
+  if(gBusy) return;
+  gBusy = true;
+  try{
+    await loadGis();
+    await new Promise((resolve, reject)=>{
+      const tc = google.accounts.oauth2.initTokenClient({
+        client_id: DRIVE_CLIENT_ID,
+        scope: DRIVE_SCOPE,
+        callback: (r)=>{
+          if(r && r.access_token){ gToken = r.access_token; gExp = Date.now() + ((Number(r.expires_in)||3600) - 60)*1000; resolve(); }
+          else reject(new Error('auth'));
+        }
+      });
+      tc.requestAccessToken({ prompt: '' });
+    });
+    state.settings.driveLinked = true;
+    save();
+    await driveSync(true);
+    toast('اتصل بـ Google Drive');
+  }catch(e){
+    toast('مش قادر أتصل بـ Google — جرب تاني');
+  }finally{
+    gBusy = false;
+    if(sheetEl.classList.contains('on') && document.getElementById('btnDriveConnect')) openSettings();
+  }
+}
+
+async function driveFetch(url, opts){
+  const o = opts || {};
+  o.headers = Object.assign({ 'Authorization': 'Bearer ' + gToken }, o.headers||{});
+  const r = await fetch(url, o);
+  if(!r.ok){
+    const t = await r.text().catch(()=> '');
+    throw new Error('drive '+r.status+' '+t.slice(0,120));
+  }
+  return r;
+}
+
+async function driveFind(){
+  if(gFileId) return gFileId;
+  const r = await driveFetch('https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&fields=files(id,name,modifiedTime,size)&q=' + encodeURIComponent("name='"+DRIVE_FILE+"' and trashed=false"));
+  const d = await r.json();
+  const f = (d.files||[])[0];
+  if(f) gFileId = f.id;
+  return gFileId;
+}
+
+async function driveMeta(){
+  await driveFind();
+  if(!gFileId) return null;
+  const r = await driveFetch('https://www.googleapis.com/drive/v3/files/'+gFileId+'?fields=id,name,modifiedTime,size');
+  return r.json();
+}
+
+function statePayload(){
+  return JSON.stringify({ ...state, exportedAt: new Date().toISOString() });
+}
+
+async function driveSync(silent){
+  if(!driveReady()) { if(!silent) toast('اضغط "اربط Google Drive" الأول'); return; }
+  await driveFind();
+  const body = statePayload();
+  if(!gFileId){
+    const meta = { name: DRIVE_FILE, parents: ['appDataFolder'] };
+    const form = new FormData();
+    form.append('metadata', new Blob([JSON.stringify(meta)], { type:'application/json' }));
+    form.append('file', new Blob([body], { type:'application/json' }));
+    const r = await driveFetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,modifiedTime', { method:'POST', body: form });
+    const d = await r.json();
+    gFileId = d.id;
+  } else {
+    await driveFetch('https://www.googleapis.com/upload/drive/v3/files/'+gFileId+'?uploadType=media&fields=id,modifiedTime', {
+      method:'PATCH', headers:{ 'Content-Type':'application/json' }, body
+    });
+  }
+  state.settings.driveLast = new Date().toISOString().slice(0,16).replace('T',' ');
+  save(true);
+  if(!silent) toast('اتزامن مع Drive');
+  if(ui.view==='settings') openSettings();
+}
+
+async function driveRestore(){
+  if(!driveReady()){ toast('اربط Google Drive الأول'); return; }
+  await driveFind();
+  if(!gFileId){ toast('مفيش نسخة على Drive'); return; }
+  const r = await driveFetch('https://www.googleapis.com/drive/v3/files/'+gFileId+'?alt=media');
+  const d = await r.json();
+  if(!d || !Array.isArray(d.jobs)) { toast('النسخة مش سليمة'); return; }
+  if(!confirm('هيتم استبدال اللي على الموبايل بالنسخة اللي على Drive. نكمل؟')) return;
+  state = load2(d);
+  state.settings.driveLinked = true;
+  state.settings.driveLast = new Date().toISOString().slice(0,16).replace('T',' ');
+  save(true);
+  closeSheet(); render();
+  toast('اترجعت من Drive');
+}
+
+function scheduleDriveSync(){
+  if(!driveReady()) return;
+  clearTimeout(gTimer);
+  gTimer = setTimeout(()=>{ driveSync(true).catch(()=>{}); }, 4000);
+}
+
 /* ---------- settings + backup ---------- */
 let bomDraft = null;
 let bomType = 'L60';
@@ -1728,6 +1858,16 @@ function openSettings(){
       <div class="hint">سيبه صفر لو بتستلم بالحامل مش بالشوال.</div>
       <button type="submit" class="btn primary block" style="margin-top:12px">حفظ الإعدادات</button>
     </form>
+    <div class="section-title"><span>المزامنة مع Google Drive</span></div>
+    <div class="note" style="margin-top:0;background:${driveReady()?'var(--brand-soft)':'var(--amber-soft)'};color:${driveReady()?'var(--brand-dark)':'#7a4d05'}">
+      ${driveReady()? 'متصل — البيانات بتتحفظ على Drive بتاعك لوحدها.' : (driveLinked()? 'مربوط قبل كده، محتاج تدوس "زامن دلوقتي" عشان تجدد الاتصال.' : 'اربط مرة واحدة، وبعدها كل تعديل بيتحفظ على Drive بتاعك (فولدر خاص مش ظاهر) وتقدر ترجعه على أي موبايل.')}
+      ${driveLast()? '<br>آخر مزامنة: '+esc(driveLast()) : ''}
+    </div>
+    <div class="backup-row">
+      <button class="btn primary" id="btnDriveConnect">${driveReady()? 'زامن دلوقتي' : 'اربط Google Drive'}</button>
+      <button class="btn ghost" id="btnDriveRestore">استرجع من Drive</button>
+    </div>
+
     <div class="section-title"><span>نسخة احتياطية</span></div>
     <div class="note" style="margin-top:0"><b>كل بياناتك محفوظة على الموبايل ده بس، مفيش سيرفر.</b><br>لو مسحت بيانات المتصفح، أو مسحت التطبيق من الشاشة، أو غيّرت الموبايل — كل حاجة تروح ومش هترجع. عشان كده صدّر نسخة كل فترة، وتقدر ترجعها بأي وقت من "استورد".</div>
     <div class="backup-row">
@@ -1804,7 +1944,7 @@ function load2(d){
   base.jobs = d.jobs || [];
   if(Array.isArray(d.parts) && d.parts.length) base.parts = d.parts;
   const s = d.settings || {};
-  base.settings = { bom: { ...JSON.parse(JSON.stringify(DEFAULT_BOM)), ...(s.bom||{}) }, lastExport: s.lastExport || '' };
+  base.settings = { bom: { ...JSON.parse(JSON.stringify(DEFAULT_BOM)), ...(s.bom||{}) }, lastExport: s.lastExport || '', driveLinked: !!s.driveLinked, driveLast: s.driveLast || '' };
   if(d.finished) FIN_TYPES.forEach(t=>{ if(d.finished[t]) base.finished[t] = { in:Number(d.finished[t].in)||0, out:Number(d.finished[t].out)||0, perBag:Number(d.finished[t].perBag)||0 }; });
   if(Array.isArray(d.products)) base.products = d.products.map(fixProduct);
   ensureBagItems(base);
@@ -1933,6 +2073,8 @@ document.addEventListener('click', e=>{
     }
     return;
   }
+  if(t.closest('#btnDriveConnect')){ if(driveReady()){ driveSync().catch(()=>toast('المزامنة فشلت')); } else { driveConnect(); } return; }
+  if(t.closest('#btnDriveRestore')){ driveRestore().catch(()=>toast('الاسترجاع فشل')); return; }
   if(t.closest('#btnExport') || t.closest('#btnBackupNow')){ doExport(); return; }
   if(t.closest('#btnImport')){ document.getElementById('importFile').click(); return; }
   if(t.closest('#btnWipe')){
