@@ -1,0 +1,1270 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>شغلي</title>
+<meta name="theme-color" content="#0e7c66">
+<meta name="description" content="دفتر متابعة الشغل: المستحق، اللي اتسلّم، والعملاء والمخزن.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+:root{
+  --bg:#f2f5f4; --card:#ffffff; --ink:#12201b; --muted:#65766f; --line:#e4eae7;
+  --brand:#0e7c66; --brand-dark:#0a5d4d; --brand-soft:#e4f2ee;
+  --amber:#a9670a; --amber-soft:#fdf0d9; --red:#b23a2c; --red-soft:#fdece9;
+  --blue:#2a639c; --blue-soft:#e8f0f9;
+  --radius:16px; --shadow:0 1px 2px rgba(16,40,32,.05),0 6px 18px rgba(16,40,32,.06);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink); font-size:16px; line-height:1.5;
+  font-family:"Segoe UI",system-ui,-apple-system,"Tahoma",Arial,sans-serif;
+  -webkit-text-size-adjust:100%;
+  padding-bottom:calc(160px + env(safe-area-inset-bottom));
+}
+button,input,select,textarea{font-family:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+h1,h2,h3,p{margin:0}
+.num{font-variant-numeric:tabular-nums}
+
+/* app bar */
+.appbar{
+  position:sticky; top:0; z-index:20; background:var(--bg);
+  padding:calc(10px + env(safe-area-inset-top)) 16px 8px;
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+}
+.appbar h1{font-size:22px; font-weight:800; letter-spacing:-.2px}
+.appbar .sub{font-size:12px; color:var(--muted); margin-top:-2px}
+.icon-btn{
+  width:44px;height:44px;border-radius:14px;display:grid;place-items:center;
+  background:var(--card); box-shadow:var(--shadow); color:var(--ink)
+}
+.icon-btn svg{width:22px;height:22px}
+
+main{padding:4px 16px 8px; max-width:560px; margin:0 auto}
+.view{display:none}
+.view.active{display:block}
+
+/* cards + generic */
+.card{background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); padding:14px}
+.section-title{font-size:14px; font-weight:700; color:var(--muted); margin:20px 2px 10px; display:flex; justify-content:space-between; align-items:center}
+.section-title a, .link{color:var(--brand); font-weight:700; font-size:14px; text-decoration:none; background:none}
+
+/* stat tiles */
+.stats{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:6px}
+.stat{background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); padding:14px}
+.stat .v{font-size:26px; font-weight:800; letter-spacing:-.5px; line-height:1.15}
+.stat .l{font-size:13px; color:var(--muted); margin-top:2px}
+.stat .hint{font-size:12px; color:var(--muted); margin-top:6px}
+.stat.alert{background:var(--amber-soft)}
+.stat.alert .v{color:var(--amber)}
+.stat.money .v{color:var(--brand-dark)}
+
+/* primary action */
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  min-height:50px; padding:0 18px; border-radius:14px; font-weight:700; font-size:16px;
+  background:var(--card); color:var(--ink); box-shadow:var(--shadow)
+}
+.btn.primary{background:var(--brand); color:#fff}
+.btn.primary:active{background:var(--brand-dark)}
+.btn.ghost{background:transparent; box-shadow:none; border:1.5px solid var(--line); color:var(--muted)}
+.btn.danger{color:var(--red); background:var(--red-soft); box-shadow:none}
+.btn.block{width:100%}
+.btn.sm{min-height:42px; font-size:14px; padding:0 14px; border-radius:12px}
+.btn svg{width:20px;height:20px}
+
+/* search + chips */
+.search{position:relative; margin:10px 0 12px}
+.search input{
+  width:100%; height:50px; border-radius:14px; border:1px solid var(--line);
+  background:var(--card); padding:0 44px 0 14px; box-shadow:var(--shadow)
+}
+.search svg{position:absolute; top:14px; right:14px; width:20px; height:20px; color:var(--muted)}
+.chips{display:flex; gap:8px; overflow-x:auto; padding:2px 0 12px; -webkit-overflow-scrolling:touch; scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{
+  flex:0 0 auto; min-height:40px; padding:0 14px; border-radius:999px; background:var(--card);
+  border:1px solid var(--line); color:var(--muted); font-weight:700; font-size:14px;
+  display:inline-flex; align-items:center; gap:6px
+}
+.chip.on{background:var(--ink); border-color:var(--ink); color:#fff}
+.chip .c{font-size:12px; opacity:.7}
+
+/* job cards */
+.job{background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); padding:14px; margin-bottom:12px}
+.job-top{display:flex; align-items:flex-start; justify-content:space-between; gap:10px}
+.job-name{font-size:17px; font-weight:800}
+.job-type{font-size:14px; color:var(--muted); margin-top:1px}
+.badge{font-size:12px; font-weight:800; padding:5px 10px; border-radius:999px; white-space:nowrap}
+.st-waiting{background:var(--amber-soft); color:var(--amber)}
+.st-working{background:var(--blue-soft); color:var(--blue)}
+.st-done{background:var(--brand-soft); color:var(--brand-dark)}
+.st-delivered{background:#eef1f0; color:#5b6b65}
+.job-meta{display:flex; flex-wrap:wrap; gap:4px 14px; font-size:13px; color:var(--muted); margin-top:8px}
+.job-meta b{color:var(--ink); font-weight:700}
+.job-meta .late{color:var(--red); font-weight:700}
+.job-bottom{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:12px; padding-top:12px; border-top:1px solid var(--line)}
+.price{font-size:17px; font-weight:800}
+.price small{font-size:12px; font-weight:600; color:var(--muted)}
+.paid{min-height:38px; padding:0 12px; border-radius:999px; font-size:13px; font-weight:800; display:inline-flex; align-items:center; gap:6px}
+.paid.yes{background:var(--brand-soft); color:var(--brand-dark)}
+.paid.no{background:var(--red-soft); color:var(--red)}
+.job-actions{display:flex; gap:8px; margin-top:10px}
+.job-actions .btn{flex:1}
+
+/* customer rows */
+.cust{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px; background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); margin-bottom:10px; width:100%; text-align:right}
+.cust .av{width:42px;height:42px;border-radius:12px;background:var(--brand-soft);color:var(--brand-dark);display:grid;place-items:center;font-weight:800;flex:0 0 auto}
+.cust .n{font-weight:800; font-size:16px}
+.cust .m{font-size:12.5px; color:var(--muted); margin-top:1px}
+.cust .r{text-align:left; flex:0 0 auto}
+.cust .r .amt{font-weight:800; font-size:15px}
+.cust .r .due{font-size:12px; color:var(--red); font-weight:700}
+
+/* stock rows */
+.item{background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); padding:14px; margin-bottom:10px}
+.item-top{display:flex; align-items:center; justify-content:space-between; gap:10px}
+.item .n{font-weight:800; font-size:16px}
+.item .u{font-size:12.5px; color:var(--muted)}
+.bal{font-size:22px; font-weight:800}
+.bal small{font-size:12px; color:var(--muted); font-weight:600}
+.bal.low{color:var(--amber)}
+.item-moves{display:flex; gap:8px; margin-top:12px}
+.item-moves .btn{flex:1}
+
+/* empty state */
+.empty{text-align:center; color:var(--muted); padding:36px 20px; font-size:15px}
+.empty .big{font-size:40px; margin-bottom:8px}
+
+/* tab bar */
+.tabbar{
+  position:fixed; inset:auto 0 0 0; z-index:30; background:rgba(255,255,255,.96);
+  backdrop-filter:blur(8px); border-top:1px solid var(--line);
+  display:grid; grid-template-columns:repeat(4,1fr);
+  padding:6px 6px calc(6px + env(safe-area-inset-bottom));
+}
+.tabbar button{display:flex; flex-direction:column; align-items:center; gap:3px; padding:6px 0; color:var(--muted); font-size:11.5px; font-weight:700; border-radius:12px}
+.tabbar button svg{width:24px;height:24px}
+.tabbar button.on{color:var(--brand)}
+.tabbar button.on .dotwrap{background:var(--brand-soft)}
+.dotwrap{display:grid;place-items:center;width:44px;height:28px;border-radius:999px}
+
+/* FAB */
+.fab{
+  position:fixed; inset:auto 16px calc(84px + env(safe-area-inset-bottom)) auto; z-index:25;
+  height:54px; padding:0 20px; border-radius:999px; background:var(--brand); color:#fff;
+  font-weight:800; font-size:16px; display:inline-flex; align-items:center; gap:8px;
+  box-shadow:0 8px 24px rgba(14,124,102,.35)
+}
+.fab svg{width:22px;height:22px}
+
+/* sheet */
+.overlay{position:fixed; inset:0; background:rgba(10,20,16,.45); z-index:40; display:none}
+.overlay.on{display:block}
+.sheet{
+  position:fixed; inset:auto 0 0 0; z-index:41; background:#fff;
+  border-radius:22px 22px 0 0; max-height:92vh; overflow:auto;
+  padding:8px 16px calc(18px + env(safe-area-inset-bottom));
+  transform:translateY(100%); transition:transform .22s ease;
+  display:none;
+}
+.sheet.on{display:block; transform:translateY(0)}
+.sheet .handle{width:40px;height:4px;border-radius:99px;background:var(--line);margin:6px auto 12px}
+.sheet h2{font-size:19px; font-weight:800; margin-bottom:14px}
+.field{margin-bottom:12px}
+.field label{display:block; font-size:13px; font-weight:700; color:var(--muted); margin-bottom:6px}
+.field input,.field textarea,.field select{
+  width:100%; min-height:50px; border-radius:12px; border:1px solid var(--line);
+  background:#fbfcfb; padding:12px; font-size:16px
+}
+.field textarea{min-height:76px; resize:vertical}
+.row2{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+.seg{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+.seg button{
+  min-height:48px; border-radius:12px; border:1.5px solid var(--line); background:#fbfcfb;
+  font-weight:700; font-size:14.5px; color:var(--muted)
+}
+.seg button.on{border-color:var(--brand); background:var(--brand-soft); color:var(--brand-dark)}
+.toggle{display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:52px; padding:0 14px; border-radius:12px; border:1px solid var(--line); background:#fbfcfb; width:100%}
+.toggle .t{font-weight:700; font-size:15px}
+.switch{width:50px;height:30px;border-radius:99px;background:#d8e0dc;position:relative;transition:background .15s}
+.switch::after{content:"";position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:99px;background:#fff;transition:right .15s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.switch.on{background:var(--brand)}
+.switch.on::after{right:23px}
+.sheet-actions{display:flex; gap:10px; margin-top:18px}
+.sheet-actions .btn{flex:1}
+.hint{font-size:12.5px; color:var(--muted); margin-top:8px}
+.backup-row{display:flex; gap:10px; margin-top:10px}
+.backup-row .btn{flex:1}
+
+/* bidi-safe numbers/dates */
+.iso{direction:ltr; unicode-bidi:isolate; display:inline-block}
+/* quick add + settings */
+.pick{display:grid; gap:10px}
+.pick .lbl{font-size:13px; font-weight:700; color:var(--muted)}
+.shape-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+.shape-grid button{min-height:74px; border-radius:14px; border:1.5px solid var(--line); background:#fbfcfb; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px}
+.shape-grid button .big{font-size:26px; font-weight:800; letter-spacing:1px}
+.shape-grid button .sm2{font-size:11.5px; color:var(--muted)}
+.shape-grid button.on{border-color:var(--brand); background:var(--brand-soft)}
+.shape-grid button.on .big{color:var(--brand-dark)}
+.len-grid{display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px}
+.len-grid button{min-height:52px; border-radius:12px; border:1.5px solid var(--line); background:#fbfcfb; font-weight:800; font-size:15px}
+.len-grid button.on{border-color:var(--brand); background:var(--brand-soft); color:var(--brand-dark)}
+.stepper{display:grid; grid-template-columns:56px 1fr 56px; gap:8px; align-items:center}
+.stepper button{height:52px; border-radius:12px; border:1.5px solid var(--line); background:#fbfcfb; font-size:24px; font-weight:700; color:var(--ink)}
+.stepper input{height:52px; text-align:center; border-radius:12px; border:1px solid var(--line); background:#fbfcfb; font-size:20px; font-weight:800}
+.cust-chips{display:flex; gap:8px; overflow-x:auto; padding-bottom:8px; scrollbar-width:none}
+.cust-chips::-webkit-scrollbar{display:none}
+.cust-chips button{flex:0 0 auto; min-height:38px; padding:0 14px; border-radius:999px; background:var(--brand-soft); color:var(--brand-dark); font-weight:700; font-size:14px}
+.calc{background:#f7faf8; border:1px solid var(--line); border-radius:12px; padding:10px 12px; font-size:14px; color:var(--muted); display:flex; justify-content:space-between; align-items:center; gap:8px}
+.calc b{color:var(--ink); font-size:15px}
+.set-row{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 0; border-bottom:1px solid var(--line)}
+.set-row:last-child{border-bottom:0}
+.set-row .n{font-size:14px; font-weight:700}
+.set-row input{width:92px; height:44px; text-align:center; border-radius:10px; border:1px solid var(--line); background:#fbfcfb; font-weight:700}
+.note{background:var(--amber-soft); color:#7a4d05; border-radius:12px; padding:10px 12px; font-size:13px; line-height:1.55; margin:10px 0}
+
+.set-head{display:grid; grid-template-columns:1fr 68px 50px 58px; gap:6px; font-size:11px; color:var(--muted); font-weight:700; padding:2px 0 8px; text-align:center}
+.set-grid{display:grid; grid-template-columns:1fr 68px 50px 58px; gap:6px; align-items:center}
+.set-grid input{width:100%; height:42px; text-align:center; border-radius:10px; border:1px solid var(--line); background:#fbfcfb; font-weight:700; font-size:15px}
+</style>
+</head>
+<body>
+<header class="appbar">
+  <div>
+    <h1 id="screenTitle">ملخص</h1>
+    <div class="sub" id="screenSub">دفتر الشغل</div>
+  </div>
+  <button class="icon-btn" id="btnSettings" aria-label="الإعدادات والنسخة الاحتياطية">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9v.09a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>
+  </button>
+</header>
+
+<main>
+  <section class="view active" id="view-home"></section>
+  <section class="view" id="view-jobs"></section>
+  <section class="view" id="view-customers"></section>
+  <section class="view" id="view-stock"></section>
+</main>
+
+<button class="fab" id="fab">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+  <span id="fabLabel">شغلة جديدة</span>
+</button>
+
+<nav class="tabbar" id="tabbar">
+  <button data-view="home" class="on">
+    <span class="dotwrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg></span>
+    ملخص
+  </button>
+  <button data-view="jobs">
+    <span class="dotwrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg></span>
+    الشغل
+  </button>
+  <button data-view="customers">
+    <span class="dotwrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+    العملاء
+  </button>
+  <button data-view="stock">
+    <span class="dotwrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8V5a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v3"/><path d="M3 8h18v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 12h6"/></svg></span>
+    المخزن
+  </button>
+</nav>
+
+<div class="overlay" id="overlay"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+<div class="toast" id="toast"></div>
+<script>
+'use strict';
+/* ================= data ================= */
+const LS_KEY = 'shoghl_v1';
+const ROLL_METRES = 15;
+const SHAPES = ['L','I'];
+const LENGTHS = [30,60,100];
+const DEFAULT_PARTS = [
+  { id:'p_tube',  name:'مسورة', unit:'متر',  min:15, rolls:true },
+  { id:'p_was',   name:'وش',    unit:'قطعة', min:20 },
+  { id:'p_base',  name:'قاعدة', unit:'قطعة', min:20 },
+  { id:'p_elbow', name:'كوع',   unit:'قطعة', min:20 }
+];
+/* الأمتار/القطع اللي كل نوع شغل بياخدها من كل مستلزم — قابلة للتعديل من الإعدادات */
+const DEFAULT_BOM = {
+  L30:  { p_tube:0.45, p_was:1, p_base:1, p_elbow:1 },
+  L60:  { p_tube:0.75, p_was:1, p_base:1, p_elbow:1 },
+  L100: { p_tube:1.15, p_was:1, p_base:1, p_elbow:1 },
+  I30:  { p_tube:0.30, p_was:1, p_base:1, p_elbow:0 },
+  I60:  { p_tube:0.60, p_was:1, p_base:1, p_elbow:0 },
+  I100: { p_tube:1.00, p_was:1, p_base:1, p_elbow:0 }
+};
+const STATUS = {
+  waiting:   { label:'منتظر',   cls:'st-waiting',   next:'working',   nextLabel:'ابدأ الشغل' },
+  working:   { label:'شغال',    cls:'st-working',   next:'done',      nextLabel:'خلصت' },
+  done:      { label:'خلص',     cls:'st-done',      next:'delivered', nextLabel:'اتسلّم للعميل' },
+  delivered: { label:'اتسلّم',  cls:'st-delivered', next:null,        nextLabel:'' }
+};
+const STATUS_ORDER = ['waiting','working','done','delivered'];
+
+let state = load();
+let ui = { view:'home', jobFilter:'all', jobQuery:'', stockQuery:'' };
+
+function blankState(){
+  return {
+    version: 3,
+    jobs: [],
+    parts: DEFAULT_PARTS.map(p=>({ ...p, qtyIn:0, qtyOut:0, createdAt: Date.now() })),
+    settings: { bom: JSON.parse(JSON.stringify(DEFAULT_BOM)) }
+  };
+}
+function load(){
+  const base = blankState();
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(!raw) return base;
+    const d = JSON.parse(raw);
+    if(!d || !Array.isArray(d.jobs)) return base;
+    base.jobs = d.jobs;
+    if(Array.isArray(d.parts) && d.parts.length) base.parts = d.parts;
+    const s = d.settings || {};
+    base.settings = { bom: { ...JSON.parse(JSON.stringify(DEFAULT_BOM)), ...(s.bom||{}) } };
+  }catch(e){}
+  return base;
+}
+function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){ toast('مش قادر أحفظ البيانات'); } }
+
+/* ================= utils ================= */
+const nf = new Intl.NumberFormat('en-US', { maximumFractionDigits:2 });
+const num = n => nf.format(Math.round((Number(n)||0)*100)/100);
+const money = n => num(n) + ' ج.م';
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+
+function pad(n){ return String(n).padStart(2,'0'); }
+function isoOf(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+function today(){ return isoOf(new Date()); }
+function dayDiff(fromISO, toISO){
+  if(!fromISO || !toISO) return null;
+  const a = Date.parse(fromISO+'T00:00:00'), b = Date.parse(toISO+'T00:00:00');
+  if(isNaN(a) || isNaN(b)) return null;
+  return Math.round((b-a)/86400000);
+}
+function rollsText(metres){
+  const m = Number(metres)||0;
+  if(m <= 0) return 'مفيش رصيد';
+  const r = Math.floor(m / ROLL_METRES);
+  const rest = Math.round((m - r*ROLL_METRES)*10)/10;
+  const parts = [];
+  if(r === 1) parts.push('لفّة واحدة');
+  else if(r === 2) parts.push('لفّتين');
+  else if(r > 2) parts.push(num(r)+' لفّات');
+  if(rest > 0) parts.push(num(rest)+' م');
+  return parts.join(' + ');
+}
+function balance(p){ return (Number(p.qtyIn)||0) - (Number(p.qtyOut)||0); }
+function partById(id){ return state.parts.find(p=>p.id===id); }
+function tubePart(){ return state.parts.find(p=>p.id==='p_tube') || state.parts.find(p=>p.unit==='متر'); }
+
+function bomOf(shape, length){
+  const k = shape+length;
+  return state.settings.bom[k] || DEFAULT_BOM[k] || {};
+}
+
+function usageFor(shape, length, qty){
+  const b = bomOf(shape, length);
+  const q = Number(qty)||0;
+  const out = {};
+  Object.keys(b).forEach(pid=>{
+    const per = Number(b[pid])||0;
+    if(!per) return;
+    if(!partById(pid)) return;
+    out[pid] = Math.round(per*q*100)/100;
+  });
+  return out;
+}
+
+function usageText(u){
+  const out = [];
+  Object.keys(u||{}).forEach(pid=>{
+    const amt = Number(u[pid])||0;
+    if(!amt) return;
+    const p = partById(pid);
+    if(!p) return;
+    out.push(p.name+' '+num(amt)+(p.unit==='متر'?' م':''));
+  });
+  return out.join(' · ');
+}
+
+function jobLabelHTML(j){
+  const parts = [];
+  if(j.shape) parts.push(j.shape+' <span class="iso">'+j.length+' سم</span>');
+  if(j.qty) parts.push('<span class="iso">'+num(j.qty)+'</span> قطعة');
+  return parts.length ? parts.join(' · ') : 'شغل';
+}
+function jobLabel(j){
+  const parts = [];
+  if(j.shape) parts.push(j.shape);
+  if(j.length) parts.push(j.length+' سم');
+  if(j.qty) parts.push(num(j.qty)+' قطعة');
+  return parts.length ? parts.join(' · ') : 'شغل';
+}
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('on');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(()=>t.classList.remove('on'), 2400);
+}
+
+/* ================= navigation ================= */
+const TITLES = { home:'ملخص', jobs:'الشغل', customers:'العملاء', stock:'المخزن' };
+const SUBS = { home:'دفتر الشغل', jobs:'كل الشغل اللي داخل وخارج', customers:'حساب كل عميل', stock:'المسورة والوش والقاعدة والكوع' };
+
+function go(view){
+  ui.view = view;
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+view).classList.add('active');
+  document.querySelectorAll('#tabbar button').forEach(b=>b.classList.toggle('on', b.dataset.view===view));
+  document.getElementById('screenTitle').textContent = TITLES[view];
+  document.getElementById('screenSub').textContent = SUBS[view];
+  document.getElementById('fabLabel').textContent = view==='stock' ? 'صنف جديد' : 'شغلة جديدة';
+  document.getElementById('fab').style.display = (view==='customers') ? 'none' : 'inline-flex';
+  window.scrollTo(0,0);
+  render();
+}
+function render(){
+  if(ui.view==='home') renderHome();
+  else if(ui.view==='jobs') renderJobs();
+  else if(ui.view==='customers') renderCustomers();
+  else if(ui.view==='stock') renderStock();
+}
+
+/* ================= home ================= */
+function renderHome(){
+  const waiting = state.jobs.filter(j=>j.status==='waiting').length;
+  const working = state.jobs.filter(j=>j.status==='working').length;
+  const openJobs = state.jobs.filter(j=>j.status!=='delivered');
+  const soon = openJobs.filter(j=>{ const d = dayDiff(today(), j.due); return d!==null && d>=0 && d<=7; });
+  const late = openJobs.filter(j=>{ const d = dayDiff(today(), j.due); return d!==null && d<0; });
+  const monthKey = today().slice(0,7);
+  const collected = state.jobs.filter(j=>j.paid && j.paidAt && String(j.paidAt).slice(0,7)===monthKey)
+                               .reduce((s,j)=>s+(Number(j.price)||0),0);
+  const low = state.parts.filter(p=>balance(p) <= (Number(p.min)||0));
+  const nextUp = openJobs.filter(j=>j.due).sort((a,b)=>a.due.localeCompare(b.due)).slice(0,3);
+
+  document.getElementById('view-home').innerHTML = `
+    <div class="stats">
+      <div class="stat ${waiting?'alert':''}">
+        <div class="v num">${num(waiting)}</div>
+        <div class="l">شغل منتظر يبدأ</div>
+        <div class="hint">${working? num(working)+' شغال دلوقتي' : 'مفيش شغل شغال دلوقتي'}</div>
+      </div>
+      <div class="stat ${soon.length?'alert':''}">
+        <div class="v num">${num(soon.length)}</div>
+        <div class="l">مستحق خلال 7 أيام</div>
+        <div class="hint">${late.length? num(late.length)+' متأخر عن ميعاده' : 'مفيش حاجة متأخرة'}</div>
+      </div>
+      <div class="stat money">
+        <div class="v">${money(collected)}</div>
+        <div class="l">محصّل الشهر ده</div>
+        <div class="hint">${state.jobs.filter(j=>j.paid).length? 'من '+num(state.jobs.filter(j=>j.paid).length)+' شغلة مدفوعة' : 'لسه مفيش تحصيل'}</div>
+      </div>
+      <div class="stat ${low.length?'alert':''}">
+        <div class="v num">${num(low.length)}</div>
+        <div class="l">مستلزمات رصيدها قليل</div>
+        <div class="hint">${low.length? esc(low[0].name) : 'الرصيد تمام'}</div>
+      </div>
+    </div>
+
+    <div class="section-title"><span>أقرب تسليمات</span><a class="link" data-go="jobs">كل الشغل</a></div>
+    ${nextUp.length ? nextUp.map(j=>{
+        const d = dayDiff(today(), j.due);
+        const when = d===0 ? 'النهارده' : d===1 ? 'بكرة' : d<0 ? 'متأخر '+num(Math.abs(d))+' يوم' : 'بعد '+num(d)+' يوم';
+        return `<button class="cust" data-open-job="${j.id}">
+          <span class="av">${esc((j.customer||'؟').trim().charAt(0))}</span>
+          <span style="flex:1;min-width:0">
+            <span class="n">${esc(j.customer)}</span>
+            <span class="m">${jobLabelHTML(j)} · <span class="iso">${esc(j.due)}</span></span>
+          </span>
+          <span class="r"><span class="amt" style="${d<0?'color:var(--red)':''}">${when}</span>
+          <span class="due">${esc((STATUS[j.status]||STATUS.waiting).label)}</span></span>
+        </button>`;
+      }).join('') : `<div class="empty"><div class="big">🗂️</div>مفيش تسليمات قريبة</div>`}
+
+    <div class="section-title"><span>المخزن</span><a class="link" data-go="stock">افتح المخزن</a></div>
+    ${low.length ? low.slice(0,4).map(p=>`<div class="item" style="margin-bottom:10px">
+        <div class="item-top">
+          <div><div class="n">${esc(p.name)} <span class="badge st-waiting" style="margin-inline-start:6px">قليل</span></div>
+          <div class="rolls">حد التنبيه ${num(p.min)} ${esc(p.unit)}</div></div>
+          <div class="bal num low">${num(balance(p))} <small>${esc(p.unit)}</small></div>
+        </div>
+      </div>`).join('') : `<div class="empty" style="padding:20px">كل المستلزمات رصيدها تمام</div>`}
+  `;
+}
+
+/* ================= jobs ================= */
+function jobCard(j){
+  const st = STATUS[j.status] || STATUS.waiting;
+  const d = dayDiff(today(), j.due);
+  const overdue = d!==null && d<0 && j.status!=='delivered';
+  const dueLabel = j.due ? '<span class="iso">'+esc(j.due)+'</span>'+(overdue?' · متأخر':'') : 'مفيش ميعاد';
+  const use = usageText(j.usage);
+  return `<div class="job" data-job="${j.id}">
+    <div class="job-top">
+      <div style="min-width:0">
+        <div class="job-name">${esc(j.customer)}</div>
+        <div class="job-type">${jobLabelHTML(j)}</div>
+      </div>
+      <span class="badge ${st.cls}">${st.label}</span>
+    </div>
+    <div class="job-meta">
+      <span>استلام: <b class="iso">${esc(j.received||'—')}</b></span>
+      <span class="${overdue?'late':''}">تسليم: <b>${dueLabel}</b></span>
+    </div>
+    ${j.notes ? `<div class="job-meta"><span>${esc(j.notes)}</span></div>` : ''}
+    ${use ? `<div class="fabric-line"><div style="font-size:11.5px">بياخد من المخزن</div><div class="u">${esc(use)}</div></div>` : ''}
+    <div class="job-bottom">
+      <span class="price">${money(j.price)}</span>
+      <button class="paid ${j.paid?'yes':'no'}" data-toggle-paid="${j.id}">${j.paid?'✓ مدفوع':'غير مدفوع'}</button>
+    </div>
+    <div class="job-actions">
+      <button class="btn sm ghost" data-open-job="${j.id}">تعديل</button>
+      ${st.next ? `<button class="btn sm primary" data-advance="${j.id}">${st.nextLabel}</button>`
+                : `<button class="btn sm ghost" disabled style="opacity:.5">اتسلّم ✓</button>`}
+    </div>
+  </div>`;
+}
+
+function jobListHTML(){
+  const q = ui.jobQuery.trim().toLowerCase();
+  let list = state.jobs.slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  if(ui.jobFilter!=='all') list = list.filter(j=>j.status===ui.jobFilter);
+  if(q) list = list.filter(j=>(((j.customer||'')+' '+jobLabel(j)+' '+(j.notes||'')).toLowerCase()).includes(q));
+  return list.length ? list.map(jobCard).join('')
+    : `<div class="empty"><div class="big">📋</div>${state.jobs.length? 'مفيش شغل بالفلتر ده' : 'لسه مفيش شغل مسجل<br>اضغط «شغلة جديدة»'}</div>`;
+}
+function renderJobList(){
+  const box = document.getElementById('jobList');
+  if(box) box.innerHTML = jobListHTML();
+}
+
+function renderJobs(){
+  const counts = { all: state.jobs.length };
+  STATUS_ORDER.forEach(s=>counts[s] = state.jobs.filter(j=>j.status===s).length);
+
+  document.getElementById('view-jobs').innerHTML = `
+    <div class="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="jobSearch" type="search" inputmode="search" placeholder="دوّر باسم العميل أو نوع الشغل" value="${esc(ui.jobQuery)}">
+    </div>
+    <div class="chips" id="jobChips">
+      <button class="chip ${ui.jobFilter==='all'?'on':''}" data-filter="all">الكل <span class="c">${num(counts.all)}</span></button>
+      ${STATUS_ORDER.map(s=>`<button class="chip ${ui.jobFilter===s?'on':''}" data-filter="${s}">${STATUS[s].label} <span class="c">${num(counts[s])}</span></button>`).join('')}
+    </div>
+    <div id="jobList">${jobListHTML()}</div>
+  `;
+}
+
+/* ================= customers ================= */
+function renderCustomers(){
+  const map = new Map();
+  state.jobs.forEach(j=>{
+    const key = (j.customer||'').trim() || 'بدون اسم';
+    if(!map.has(key)) map.set(key, { name:key, count:0, total:0, paid:0, open:0 });
+    const c = map.get(key);
+    c.count++; c.total += Number(j.price)||0;
+    if(j.paid) c.paid += Number(j.price)||0;
+    if(j.status!=='delivered') c.open++;
+  });
+  const list = [...map.values()].sort((a,b)=>(b.total-a.total)||a.name.localeCompare(b.name,'ar'));
+  const totalDue = list.reduce((s,c)=>s+(c.total-c.paid),0);
+
+  document.getElementById('view-customers').innerHTML = list.length ? `
+    <div class="card" style="margin-top:6px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div><div style="font-size:13px;color:var(--muted)">إجمالي اللي لسه عند العملاء</div>
+        <div style="font-size:24px;font-weight:800;color:${totalDue>0?'var(--red)':'var(--brand-dark)'}">${money(totalDue)}</div></div>
+        <div style="text-align:left"><div style="font-size:13px;color:var(--muted)">عملاء</div><div style="font-size:20px;font-weight:800">${num(list.length)}</div></div>
+      </div>
+    </div>
+    <div class="section-title"><span>العملاء</span></div>
+    ${list.map(c=>{
+      const due = c.total - c.paid;
+      return `<button class="cust" data-customer="${esc(c.name)}">
+        <span class="av">${esc(c.name.charAt(0))}</span>
+        <span style="flex:1;min-width:0">
+          <span class="n">${esc(c.name)}</span>
+          <span class="m">${num(c.count)} شغلة${c.open? ' · '+num(c.open)+' لسه مفتوحة':''}</span>
+        </span>
+        <span class="r">
+          <span class="amt">${money(c.total)}</span>
+          <span class="due" style="${due>0?'':'color:var(--brand-dark)'}">${due>0? 'متبقي '+money(due) : 'مدفوع بالكامل'}</span>
+        </span>
+      </button>`;
+    }).join('')}` : `<div class="empty"><div class="big">👥</div>لسه مفيش عملاء<br>هيظهروا لوحدهم لما تسجل شغل</div>`;
+}
+
+/* ================= stock ================= */
+function partCard(p){
+  const b = balance(p);
+  const low = b <= (Number(p.min)||0);
+  const sub = p.unit==='متر' ? rollsText(b) : '';
+  return `<div class="item">
+    <div class="item-top">
+      <div style="min-width:0">
+        <div class="n">${esc(p.name)} ${low?'<span class="badge st-waiting" style="margin-inline-start:6px">قليل</span>':''}</div>
+        <div class="rolls">${esc(sub)}</div>
+      </div>
+      <div class="bal num ${low?'low':''}">${num(b)} <small>${esc(p.unit)}</small></div>
+    </div>
+    <div class="job-meta">
+      <span>داخل: <b>${num(p.qtyIn)}</b></span>
+      <span>خارج: <b>${num(p.qtyOut)}</b></span>
+      <span>حد التنبيه: <b>${num(p.min)}</b></span>
+    </div>
+    <div class="item-moves">
+      <button class="btn sm primary" data-buy="${p.id}">استلام</button>
+      <button class="btn sm ghost" data-issue="${p.id}">صرف</button>
+      <button class="btn sm ghost" data-edit-item="${p.id}" style="flex:0 0 46px;padding:0">✎</button>
+    </div>
+  </div>`;
+}
+
+function renderStock(){
+  const q = ui.stockQuery.trim().toLowerCase();
+  const list = state.parts.filter(p=>!q || p.name.toLowerCase().includes(q));
+  const lowCount = state.parts.filter(p=>balance(p) <= (Number(p.min)||0)).length;
+  const tp = tubePart();
+  const tubeBal = tp ? balance(tp) : 0;
+  document.getElementById('view-stock').innerHTML = `
+    <div class="card" style="margin-top:6px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div><div style="font-size:13px;color:var(--muted)">المسورة في المخزن</div>
+          <div style="font-size:24px;font-weight:800">${num(tubeBal)} <small style="font-size:13px;color:var(--muted)">متر</small></div></div>
+        <div style="text-align:left"><div style="font-size:13px;color:var(--muted)">يعني</div>
+          <div style="font-size:15px;font-weight:800">${rollsText(tubeBal)}</div></div>
+      </div>
+    </div>
+    <div class="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="stockSearch" type="search" placeholder="دوّر على مستلزم" value="${esc(ui.stockQuery)}">
+    </div>
+    ${list.length ? list.map(partCard).join('') : `<div class="empty"><div class="big">🧵</div>مفيش مستلزمات بالاسم ده</div>`}
+    ${lowCount? `<div class="note">${num(lowCount)} مستلزم رصيده وصل لحد التنبيه — زوّد قبل ما يخلص.</div>`:''}
+  `;
+}
+
+/* ================= sheets ================= */
+const sheetEl = document.getElementById('sheet');
+const overlayEl = document.getElementById('overlay');
+function openSheet(html){
+  sheetEl.innerHTML = '<div class="handle"></div>' + html;
+  sheetEl.classList.add('on'); overlayEl.classList.add('on');
+  sheetEl.scrollTop = 0;
+}
+function closeSheet(){ sheetEl.classList.remove('on'); overlayEl.classList.remove('on'); }
+
+function statusSeg(current){
+  return `<div class="seg" id="statusSeg">
+    ${STATUS_ORDER.map(s=>`<button type="button" data-status="${s}" class="${s===current?'on':''}">${STATUS[s].label}</button>`).join('')}
+  </div>`;
+}
+function shapeGrid(id, current){
+  return `<div class="shape-grid" id="${id}">
+    ${SHAPES.map(s=>`<button type="button" data-shape="${s}" class="${s===current?'on':''}"><span class="big">${s}</span><span class="sm2">شكل ${s}</span></button>`).join('')}
+  </div>`;
+}
+function lenGrid(id, current){
+  return `<div class="len-grid" id="${id}">
+    ${LENGTHS.map(L=>`<button type="button" data-len="${L}" class="${L===current?'on':''}"><span class="iso">${L} سم</span></button>`).join('')}
+  </div>`;
+}
+function shortageOf(usage){
+  const out = [];
+  Object.keys(usage||{}).forEach(pid=>{
+    const amt = Number(usage[pid])||0;
+    if(!amt) return;
+    const p = partById(pid);
+    if(p && balance(p) < amt) out.push(p.name);
+  });
+  return out;
+}
+
+/* ---------- quick add ---------- */
+function openQuickSheet(preset){
+  const p = preset || { customer:'', shape:'L', length:60, qty:1 };
+  const recents = [...new Set(state.jobs.slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).map(j=>(j.customer||'').trim()).filter(Boolean))].slice(0,5);
+  openSheet(`
+    <h2>شغلة جديدة</h2>
+    <form id="quickForm">
+      <div class="field">
+        <label for="qCustomer">العميل</label>
+        <input id="qCustomer" type="text" required placeholder="اسم العميل" value="${esc(p.customer)}">
+        ${recents.length?`<div class="cust-chips" style="margin-top:8px">${recents.map(c=>`<button type="button" data-recent="${esc(c)}">${esc(c)}</button>`).join('')}</div>`:''}
+      </div>
+      <div class="field">
+        <label>الشكل</label>
+        ${shapeGrid('qShape', p.shape)}
+      </div>
+      <div class="field">
+        <label>الطول</label>
+        ${lenGrid('qLen', p.length)}
+      </div>
+      <div class="field">
+        <label for="qQty">عدد القطع</label>
+        <div class="stepper">
+          <button type="button" data-step="-1">−</button>
+          <input id="qQty" type="number" inputmode="numeric" min="1" step="1" value="${p.qty}">
+          <button type="button" data-step="1">+</button>
+        </div>
+      </div>
+      <div class="calc" id="qCalc"></div>
+      <div class="sheet-actions">
+        <button type="button" class="btn ghost" data-close="1">إلغاء</button>
+        <button type="submit" class="btn primary">أضف الشغلة</button>
+      </div>
+      <button type="button" class="btn ghost block" id="qMore" style="margin-top:10px">تفاصيل أكتر (السعر والميعاد)</button>
+    </form>
+  `);
+  quickCalc();
+}
+function quickPick(){
+  const form = document.getElementById('quickForm'); if(!form) return null;
+  const shape = form.querySelector('#qShape .on')?.dataset.shape || 'L';
+  const length = Number(form.querySelector('#qLen .on')?.dataset.len || 60);
+  const qty = Math.max(1, Math.round(Number(document.getElementById('qQty').value)||1));
+  return { shape, length, qty, usage: usageFor(shape, length, qty) };
+}
+function quickCalc(){
+  const p = quickPick(); const box = document.getElementById('qCalc'); if(!p || !box) return;
+  const short = shortageOf(p.usage);
+  box.innerHTML = `<span>هياخد: <b>${esc(usageText(p.usage))||'—'}</b></span>` +
+    (short.length ? `<span style="color:var(--amber);font-weight:700">${esc(short.join(' و '))} قرب يخلص</span>` : '');
+}
+function saveQuickForm(form){
+  const customer = document.getElementById('qCustomer').value.trim();
+  if(!customer){ toast('اكتب اسم العميل'); return; }
+  const p = quickPick();
+  const job = {
+    id: uid('j'), customer, shape:p.shape, length:p.length, qty:p.qty,
+    usage: p.usage, price:0, paid:false, paidAt:'',
+    received: today(), due:'', status:'waiting', notes:'',
+    createdAt: Date.now(), updatedAt: Date.now()
+  };
+  state.jobs.push(job);
+  applyUsage(job.usage, +1);
+  save(); closeSheet(); render();
+  toast('اتضافت · '+usageText(p.usage));
+}
+
+/* ---------- full job form ---------- */
+function openJobSheet(jobId, preset){
+  const j = jobId ? state.jobs.find(x=>x.id===jobId) : null;
+  const p = preset || {};
+  const shape = j ? (j.shape||'L') : (p.shape||'L');
+  const length = j ? (j.length||60) : (p.length||60);
+  const qty = j ? (j.qty||1) : (p.qty||1);
+  const customer = j ? j.customer : (p.customer||'');
+  openSheet(`
+    <h2>${j ? 'تعديل الشغلة' : 'شغلة جديدة'}</h2>
+    <form id="jobForm" data-id="${j?j.id:''}">
+      <div class="field">
+        <label for="fCustomer">اسم العميل</label>
+        <input id="fCustomer" type="text" required placeholder="مثال: أم محمد" value="${esc(customer)}">
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label>الشكل</label>
+          ${shapeGrid('fShapeGrid', shape)}
+        </div>
+        <div class="field">
+          <label>الطول</label>
+          ${lenGrid('fLenGrid', length)}
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="fQty">عدد القطع</label>
+          <input id="fQty" type="number" inputmode="numeric" min="0" step="1" value="${num(qty)}">
+        </div>
+        <div class="field">
+          <label for="fPrice">السعر (ج.م)</label>
+          <input id="fPrice" type="number" inputmode="decimal" min="0" step="1" placeholder="0" value="${j&&j.price!==''?j.price:''}">
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="fReceived">تاريخ الاستلام</label>
+          <input id="fReceived" type="date" value="${j?(j.received||today()):today()}">
+        </div>
+        <div class="field">
+          <label for="fDue">تاريخ التسليم المتوقع</label>
+          <input id="fDue" type="date" value="${j?(j.due||''):''}">
+        </div>
+      </div>
+      <div class="field">
+        <label>الحالة</label>
+        ${statusSeg(j?j.status:'waiting')}
+      </div>
+      <div class="field">
+        <label>اللي هيخرج من المخزن</label>
+        <div class="calc" id="fUsage"></div>
+      </div>
+      <div class="field">
+        <button type="button" class="toggle" id="paidToggle">
+          <span class="t">مدفوع</span>
+          <span class="switch ${j&&j.paid?'on':''}" id="paidSwitch"></span>
+        </button>
+        <input type="hidden" id="fPaid" value="${j&&j.paid?'1':''}">
+      </div>
+      <div class="field">
+        <label for="fNotes">ملاحظات</label>
+        <textarea id="fNotes" placeholder="أي تفاصيل تحب تفتكرها">${j?esc(j.notes||''):''}</textarea>
+      </div>
+      <div class="sheet-actions">
+        <button type="button" class="btn ghost" data-close="1">إلغاء</button>
+        <button type="submit" class="btn primary">${j?'حفظ التعديل':'إضافة الشغلة'}</button>
+      </div>
+      ${j?`<button type="button" class="btn danger block" data-del-job="${j.id}" style="margin-top:10px">امسح الشغلة</button>`:''}
+    </form>
+  `);
+  fullCalc();
+}
+function fullPick(){
+  const form = document.getElementById('jobForm'); if(!form) return null;
+  const shape = form.querySelector('#fShapeGrid .on')?.dataset.shape || 'L';
+  const length = Number(form.querySelector('#fLenGrid .on')?.dataset.len || 60);
+  const qty = Math.max(0, Number(document.getElementById('fQty').value)||0);
+  return { shape, length, qty, usage: usageFor(shape, length, qty) };
+}
+function fullCalc(){
+  const p = fullPick(); const box = document.getElementById('fUsage'); if(!p || !box) return;
+  const id = document.getElementById('jobForm')?.dataset.id;
+  const old = id ? state.jobs.find(x=>x.id===id) : null;
+  const short = [];
+  Object.keys(p.usage).forEach(pid=>{
+    const amt = Number(p.usage[pid])||0;
+    const part = partById(pid);
+    if(!part) return;
+    const avail = balance(part) + (old && old.usage ? (Number(old.usage[pid])||0) : 0);
+    if(amt > avail) short.push(part.name);
+  });
+  box.innerHTML = `<span>هياخد: <b>${esc(usageText(p.usage))||'—'}</b></span>` +
+    (short.length ? `<span style="color:var(--amber);font-weight:700">${esc(short.join(' و '))} ناقص</span>` : '');
+}
+
+function saveJobForm(form){
+  const id = form.dataset.id;
+  const customer = document.getElementById('fCustomer').value.trim();
+  if(!customer){ toast('اكتب اسم العميل'); return; }
+  const old = id ? state.jobs.find(j=>j.id===id) : null;
+  if(old && old.usage) applyUsage(old.usage, -1);
+  const job = old || { id: uid('j'), createdAt: Date.now() };
+  const p = fullPick();
+  const paidNow = document.getElementById('fPaid').value === '1';
+  job.customer = customer;
+  job.shape = p.shape;
+  job.length = p.length;
+  job.qty = p.qty || 1;
+  job.usage = p.usage;
+  job.received = document.getElementById('fReceived').value || today();
+  job.due = document.getElementById('fDue').value || '';
+  job.status = form.querySelector('#statusSeg .on')?.dataset.status || 'waiting';
+  job.price = Number(document.getElementById('fPrice').value)||0;
+  job.notes = document.getElementById('fNotes').value.trim();
+  if(paidNow && !job.paid) job.paidAt = today();
+  if(!paidNow) job.paidAt = '';
+  job.paid = paidNow;
+  job.updatedAt = Date.now();
+  applyUsage(job.usage, +1);
+  if(!old) state.jobs.push(job);
+  save(); closeSheet(); render();
+  toast(old ? 'تم تعديل الشغلة' : 'تمت إضافة الشغلة');
+}
+function applyUsage(usage, sign){
+  Object.keys(usage||{}).forEach(pid=>{
+    const amt = Number(usage[pid])||0;
+    if(!amt) return;
+    const part = partById(pid);
+    if(!part) return;
+    part.qtyOut = Math.max(0, Math.round(((Number(part.qtyOut)||0) + sign*amt)*100)/100);
+  });
+}
+
+/* ---------- parts ---------- */
+function openPartSheet(partId){
+  const p = partId ? state.parts.find(x=>x.id===partId) : null;
+  openSheet(`
+    <h2>${p? 'تعديل المستلزم' : 'مستلزم جديد'}</h2>
+    <form id="partForm" data-id="${p?p.id:''}">
+      <div class="field">
+        <label for="pName">الاسم</label>
+        <input id="pName" type="text" required placeholder="مثال: مسورة" value="${p?esc(p.name):''}">
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="pUnit">الوحدة</label>
+          <input id="pUnit" type="text" list="unitList" value="${p?esc(p.unit):'قطعة'}">
+          <datalist id="unitList"><option value="متر"></option><option value="قطعة"></option><option value="علبة"></option><option value="كيلو"></option></datalist>
+        </div>
+        <div class="field">
+          <label for="pMin">حد التنبيه</label>
+          <input id="pMin" type="number" inputmode="decimal" min="0" step="1" value="${p?num(p.min||0):'0'}">
+        </div>
+      </div>
+      <div class="hint">لو الوحدة «متر» هيبقى فيه استلام باللفّة (${ROLL_METRES} متر) أو بالمتر.</div>
+      <div class="sheet-actions">
+        <button type="button" class="btn ghost" data-close="1">إلغاء</button>
+        <button type="submit" class="btn primary">${p?'حفظ':'إضافة'}</button>
+      </div>
+      ${p?`<button type="button" class="btn danger block" data-del-part="${p.id}" style="margin-top:10px">امسح المستلزم</button>`:''}
+    </form>
+  `);
+}
+
+function savePartForm(form){
+  const id = form.dataset.id;
+  const name = document.getElementById('pName').value.trim();
+  if(!name){ toast('اكتب الاسم'); return; }
+  let p = id ? state.parts.find(x=>x.id===id) : null;
+  const isNew = !p;
+  if(!p){ p = { id: uid('p'), qtyIn:0, qtyOut:0, createdAt: Date.now() }; state.parts.push(p); }
+  p.name = name;
+  p.unit = document.getElementById('pUnit').value.trim() || 'قطعة';
+  p.min = Number(document.getElementById('pMin').value)||0;
+  save();
+  if(isNew){ render(); openBuySheet(p.id, true); }
+  else { closeSheet(); render(); toast('تم الحفظ'); }
+}
+
+function openBuySheet(partId, firstTime){
+  const p = state.parts.find(i=>i.id===partId);
+  if(!p) return;
+  const byRoll = p.unit === 'متر';
+  openSheet(`
+    <h2>استلام — ${esc(p.name)}</h2>
+    ${byRoll?`<div class="mode" id="buyMode">
+      <button type="button" data-mode="rolls" class="on">باللفّة (${ROLL_METRES} م)</button>
+      <button type="button" data-mode="metres">بالمتر</button>
+    </div>`:''}
+    <form id="buyForm" data-id="${p.id}" data-mode="${byRoll?'rolls':'metres'}">
+      <div class="field">
+        <label id="buyLabel" for="buyAmount">${byRoll? 'عدد اللفّات' : 'العدد ('+esc(p.unit)+')'}</label>
+        <input id="buyAmount" type="number" inputmode="decimal" min="0" step="${byRoll?'0.5':'1'}" placeholder="0" required>
+        <div class="hint" id="buyPreview">الرصيد الحالي: ${num(balance(p))} ${esc(p.unit)}${byRoll? ' ('+rollsText(balance(p))+')':''}</div>
+      </div>
+      <div class="sheet-actions">
+        <button type="button" class="btn ghost" data-close="1">إلغاء</button>
+        <button type="submit" class="btn primary">${firstTime?'ابدأ بالرصيد':'أضف للمخزن'}</button>
+      </div>
+    </form>
+  `);
+}
+function buyPreviewUpdate(){
+  const form = document.getElementById('buyForm'); if(!form) return;
+  const p = state.parts.find(i=>i.id===form.dataset.id);
+  const amount = Number(document.getElementById('buyAmount').value)||0;
+  const add = form.dataset.mode==='rolls' ? amount*ROLL_METRES : amount;
+  const after = balance(p) + add;
+  document.getElementById('buyPreview').innerHTML =
+    `هيضاف <b>${num(add)} ${esc(p.unit)}</b> · الرصيد بعدها: <b>${num(after)} ${esc(p.unit)}</b>` + (p.unit==='متر'? ' ('+rollsText(after)+')':'');
+}
+function saveBuyForm(form){
+  const p = state.parts.find(i=>i.id===form.dataset.id);
+  const amount = Number(document.getElementById('buyAmount').value)||0;
+  const add = form.dataset.mode==='rolls' ? amount*ROLL_METRES : amount;
+  if(add <= 0){ toast('اكتب كمية'); return; }
+  p.qtyIn = Math.round(((Number(p.qtyIn)||0) + add)*100)/100;
+  p.lastBuy = today();
+  save(); closeSheet(); render();
+  toast('اتضاف '+num(add)+' '+p.unit);
+}
+function openIssueSheet(partId){
+  const p = state.parts.find(i=>i.id===partId);
+  if(!p) return;
+  openSheet(`
+    <h2>صرف — ${esc(p.name)}</h2>
+    <form id="issueForm" data-id="${p.id}">
+      <div class="field">
+        <label for="issueAmount">كام ${esc(p.unit)} خرجوا؟</label>
+        <input id="issueAmount" type="number" inputmode="decimal" min="0" step="${p.unit==='متر'?'0.1':'1'}" placeholder="0" required>
+        <div class="hint">الرصيد الحالي: ${num(balance(p))} ${esc(p.unit)}</div>
+      </div>
+      <div class="sheet-actions">
+        <button type="button" class="btn ghost" data-close="1">إلغاء</button>
+        <button type="submit" class="btn primary">اصرف</button>
+      </div>
+    </form>
+  `);
+}
+function saveIssueForm(form){
+  const p = state.parts.find(i=>i.id===form.dataset.id);
+  const amount = Number(document.getElementById('issueAmount').value)||0;
+  if(amount <= 0){ toast('اكتب كمية'); return; }
+  p.qtyOut = Math.round(((Number(p.qtyOut)||0) + amount)*100)/100;
+  save(); closeSheet(); render();
+  toast('اتصرف '+num(amount)+' '+p.unit);
+}
+
+/* ---------- settings + backup ---------- */
+let bomDraft = null;
+let bomType = 'L60';
+function openSettings(){
+  bomDraft = JSON.parse(JSON.stringify(state.settings.bom));
+  bomType = 'L60';
+  openSheet(`
+    <h2>الإعدادات</h2>
+    <div class="note">هنا بتحدد كل نوع شغل بياخد إيه من المخزن. الافتراضي: قطعة <b>I</b> = مسورة بطولها + وش + قاعدة. قطعة <b>L</b> = مسورة بطولها + 15 سم زيادة (قطعة الكوع) + وش + قاعدة + كوع. أي رقم هنا يتعدل ويتحفظ.</div>
+    <div class="chips" id="bomTypes" style="padding-bottom:10px">
+      ${SHAPES.map(s=>LENGTHS.map(L=>`<button type="button" class="chip ${s+L===bomType?'on':''}" data-bomtype="${s+L}">${s} ${L}</button>`).join('')).join('')}
+    </div>
+    <form id="settingsForm">
+      <div class="card" style="box-shadow:none;border:1px solid var(--line);padding:8px 12px" id="bomRows"></div>
+      <button type="submit" class="btn primary block" style="margin-top:12px">حفظ الإعدادات</button>
+    </form>
+    <div class="section-title"><span>نسخة احتياطية</span></div>
+    <div class="hint">البيانات محفوظة على الموبايل ده بس. صدّر نسخة كل فترة، أو استوردها على موبايل جديد.</div>
+    <div class="backup-row">
+      <button class="btn primary" id="btnExport">صدّر</button>
+      <button class="btn ghost" id="btnImport">استورد</button>
+    </div>
+    <input type="file" id="importFile" accept="application/json,.json" style="display:none">
+    <div class="hint" style="margin-top:10px">عندك ${num(state.jobs.length)} شغلة و ${num(state.parts.length)} مستلزم.</div>
+    <button class="btn danger block" id="btnWipe" style="margin-top:14px">امسح كل البيانات</button>
+    <div class="sheet-actions"><button class="btn ghost block" data-close="1">قفل</button></div>
+  `);
+  renderBomRows();
+}
+function renderBomRows(){
+  const box = document.getElementById('bomRows'); if(!box) return;
+  const row = bomDraft[bomType] || {};
+  box.innerHTML = state.parts.map(p=>`
+    <div class="set-row">
+      <span class="n">${esc(p.name)} <span style="font-size:11.5px;color:var(--muted)">(${esc(p.unit)})</span></span>
+      <input data-bomp="${p.id}" type="number" min="0" step="${p.unit==='متر'?'0.1':'1'}" inputmode="decimal" value="${num(row[p.id]||0)}" style="width:92px;height:44px;text-align:center;border-radius:10px;border:1px solid var(--line);background:#fbfcfb;font-weight:700">
+    </div>`).join('') +
+    `<div class="hint" style="padding:6px 0 2px">${bomType.startsWith('L') ? 'المسورة لـ '+bomType+': '+num(DEFAULT_BOM[bomType].p_tube)+' م = '+num(Number(bomType.slice(1))/100)+' م الطول + 15 سم قطعة الكوع.' : 'قطعة I بتاخد مسورة بطولها بس ('+num(DEFAULT_BOM[bomType].p_tube)+' م) + وش + قاعدة.'}</div>`;
+}
+function stashBom(){
+  const box = document.getElementById('bomRows'); if(!box) return;
+  const row = bomDraft[bomType] || (bomDraft[bomType] = {});
+  box.querySelectorAll('input[data-bomp]').forEach(inp=>{
+    const v = Number(inp.value);
+    row[inp.dataset.bomp] = isNaN(v) ? 0 : v;
+  });
+}
+
+function saveSettingsForm(form){
+  stashBom();
+  state.settings.bom = JSON.parse(JSON.stringify(bomDraft));
+  save(); closeSheet(); render(); toast('اتحفظت الإعدادات');
+}
+
+function doExport(){
+  const data = JSON.stringify({ ...state, exportedAt: new Date().toISOString() }, null, 2);
+  const blob = new Blob([data], { type:'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'shoghli-backup-' + today() + '.json';
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  toast('النسخة اتنزلت');
+}
+function doImport(file){
+  const reader = new FileReader();
+  reader.onload = () => {
+    try{
+      const d = JSON.parse(reader.result);
+      if(!d || !Array.isArray(d.jobs)) throw new Error('bad');
+      if(!confirm('هيتم استبدال البيانات الحالية بالنسخة المستوردة. تحب نكمل؟')) return;
+      state = load2(d);
+      save(); closeSheet(); render();
+      toast('تم استيراد '+num(state.jobs.length)+' شغلة');
+    }catch(e){ toast('الملف مش صالح'); }
+  };
+  reader.readAsText(file);
+}
+function load2(d){
+  const base = blankState();
+  base.jobs = d.jobs || [];
+  if(Array.isArray(d.parts) && d.parts.length) base.parts = d.parts;
+  const s = d.settings || {};
+  base.settings = { bom: { ...JSON.parse(JSON.stringify(DEFAULT_BOM)), ...(s.bom||{}) } };
+  return base;
+}
+
+/* ================= events ================= */
+document.getElementById('tabbar').addEventListener('click', e=>{
+  const b = e.target.closest('button[data-view]');
+  if(b) go(b.dataset.view);
+});
+document.getElementById('fab').addEventListener('click', ()=>{
+  if(ui.view==='stock') openPartSheet();
+  else openQuickSheet();
+});
+document.getElementById('btnSettings').addEventListener('click', openSettings);
+overlayEl.addEventListener('click', closeSheet);
+
+document.addEventListener('click', e=>{
+  const t = e.target;
+  const goEl = t.closest('[data-go]');
+  if(goEl){ go(goEl.dataset.go); return; }
+  const filterEl = t.closest('[data-filter]');
+  if(filterEl){ ui.jobFilter = filterEl.dataset.filter; renderJobs(); return; }
+  const openJob = t.closest('[data-open-job]');
+  if(openJob){ openJobSheet(openJob.dataset.openJob); return; }
+  const adv = t.closest('[data-advance]');
+  if(adv && !adv.disabled){
+    const j = state.jobs.find(x=>x.id===adv.dataset.advance);
+    if(j && STATUS[j.status].next){
+      j.status = STATUS[j.status].next;
+      if(j.status==='delivered' && !j.deliveredAt) j.deliveredAt = today();
+      j.updatedAt = Date.now(); save(); render();
+      toast('بقت: '+STATUS[j.status].label);
+    }
+    return;
+  }
+  const pay = t.closest('[data-toggle-paid]');
+  if(pay){
+    const j = state.jobs.find(x=>x.id===pay.dataset.togglePaid);
+    j.paid = !j.paid; j.paidAt = j.paid ? today() : ''; j.updatedAt = Date.now();
+    save(); render(); toast(j.paid? 'اتسجلت مدفوعة':'بقت غير مدفوعة');
+    return;
+  }
+  const cust = t.closest('[data-customer]');
+  if(cust){ ui.jobQuery = cust.dataset.customer; ui.jobFilter='all'; go('jobs'); return; }
+  const buy = t.closest('[data-buy]');
+  if(buy){ openBuySheet(buy.dataset.buy); return; }
+  const issue = t.closest('[data-issue]');
+  if(issue){ openIssueSheet(issue.dataset.issue); return; }
+  const editItem = t.closest('[data-edit-item]');
+  if(editItem){ openPartSheet(editItem.dataset.editItem); return; }
+  if(t.closest('[data-close]')){ closeSheet(); return; }
+  const delJob = t.closest('[data-del-job]');
+  if(delJob){
+    if(confirm('تمسح الشغلة دي؟')){
+      const j = state.jobs.find(x=>x.id===delJob.dataset.delJob);
+      if(j && j.usage) applyUsage(j.usage, -1);
+      state.jobs = state.jobs.filter(x=>x.id!==delJob.dataset.delJob);
+      save(); closeSheet(); render(); toast('اتمسحت');
+    }
+    return;
+  }
+  const delPart = t.closest('[data-del-part]');
+  if(delPart){
+    if(confirm('تمسح المستلزم ده من المخزن؟')){
+      state.parts = state.parts.filter(x=>x.id!==delPart.dataset.delPart);
+      save(); closeSheet(); render(); toast('اتمسح');
+    }
+    return;
+  }
+  if(t.closest('#btnExport')){ doExport(); return; }
+  if(t.closest('#btnImport')){ document.getElementById('importFile').click(); return; }
+  if(t.closest('#btnWipe')){
+    if(confirm('هيتم مسح كل الشغل والمخزن من الموبايل. متأكد؟')){
+      state = blankState();
+      save(); closeSheet(); render(); toast('اتمسح كله');
+    }
+    return;
+  }
+});
+
+sheetEl.addEventListener('click', e=>{
+  const t = e.target;
+  const segBtn = t.closest('#statusSeg [data-status]');
+  if(segBtn){ sheetEl.querySelectorAll('#statusSeg button').forEach(b=>b.classList.remove('on')); segBtn.classList.add('on'); return; }
+  const bomTypeBtn = t.closest('[data-bomtype]');
+  if(bomTypeBtn){
+    stashBom();
+    bomType = bomTypeBtn.dataset.bomtype;
+    sheetEl.querySelectorAll('#bomTypes button').forEach(b=>b.classList.toggle('on', b.dataset.bomtype===bomType));
+    renderBomRows();
+    return;
+  }
+  const sh = t.closest('[data-shape]');
+  if(sh){
+    const grid = sh.closest('.shape-grid');
+    grid.querySelectorAll('button').forEach(b=>b.classList.remove('on')); sh.classList.add('on');
+    if(grid.id==='fShapeGrid') fullCalc();
+    else if(grid.id==='qShape') quickCalc();
+    return;
+  }
+  const ln = t.closest('[data-len]');
+  if(ln){
+    const grid = ln.closest('.len-grid');
+    grid.querySelectorAll('button').forEach(b=>b.classList.remove('on')); ln.classList.add('on');
+    if(grid.id==='fLenGrid') fullCalc();
+    else if(grid.id==='qLen') quickCalc();
+    return;
+  }
+  const step = t.closest('[data-step]');
+  if(step){
+    const inp = document.getElementById('qQty');
+    const v = Math.max(1, (Number(inp.value)||1) + Number(step.dataset.step));
+    inp.value = v; quickCalc(); return;
+  }
+  const recent = t.closest('[data-recent]');
+  if(recent){ document.getElementById('qCustomer').value = recent.dataset.recent; return; }
+  if(t.closest('#qMore')){
+    const p = quickPick();
+    const customer = document.getElementById('qCustomer').value.trim();
+    openJobSheet(null, { ...p, customer });
+    return;
+  }
+  if(t.closest('#paidToggle')){
+    const sw = document.getElementById('paidSwitch');
+    const on = sw.classList.toggle('on');
+    document.getElementById('fPaid').value = on ? '1' : '';
+    return;
+  }
+  const modeBtn = t.closest('#buyMode [data-mode]');
+  if(modeBtn){
+    const form = document.getElementById('buyForm');
+    sheetEl.querySelectorAll('#buyMode button').forEach(b=>b.classList.remove('on'));
+    modeBtn.classList.add('on');
+    form.dataset.mode = modeBtn.dataset.mode;
+    document.getElementById('buyLabel').textContent = modeBtn.dataset.mode==='rolls' ? 'عدد اللفّات' : 'عدد الأمتار';
+    buyPreviewUpdate();
+    return;
+  }
+});
+
+sheetEl.addEventListener('change', e=>{
+  if(e.target.id==='importFile' && e.target.files[0]) doImport(e.target.files[0]);
+});
+sheetEl.addEventListener('input', e=>{
+  if(e.target.id==='buyAmount') buyPreviewUpdate();
+  if(e.target.id==='qQty') quickCalc();
+  if(e.target.id==='fQty') fullCalc();
+});
+sheetEl.addEventListener('submit', e=>{
+  e.preventDefault();
+  const f = e.target;
+  if(f.id==='quickForm') saveQuickForm(f);
+  else if(f.id==='jobForm') saveJobForm(f);
+  else if(f.id==='partForm') savePartForm(f);
+  else if(f.id==='buyForm') saveBuyForm(f);
+  else if(f.id==='issueForm') saveIssueForm(f);
+  else if(f.id==='settingsForm') saveSettingsForm(f);
+});
+
+document.addEventListener('input', e=>{
+  if(e.target.id==='jobSearch'){ ui.jobQuery = e.target.value; renderJobList(); }
+  if(e.target.id==='stockSearch'){
+    ui.stockQuery = e.target.value; renderStock();
+    const el = document.getElementById('stockSearch');
+    if(el){ el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+  }
+});
+
+/* ================= boot ================= */
+go('home');
+if('serviceWorker' in navigator && location.protocol === 'https:'){
+  window.addEventListener('load', ()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); });
+}
+
+</script>
+</body>
+</html>
