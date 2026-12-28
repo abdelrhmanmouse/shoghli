@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>شغلي</title>
+<title>Elite — دفتر الشغل</title>
 <meta name="theme-color" content="#0e7c66">
 <meta name="description" content="دفتر متابعة الشغل: المستحق، اللي اتسلّم، والعملاء والمخزن.">
 <link rel="manifest" href="manifest.webmanifest">
@@ -499,7 +499,7 @@ function toast(msg){
 
 /* ================= navigation ================= */
 const TITLES = { home:'ملخص', jobs:'الشغل', calc:'حساب', customers:'العملاء', stock:'المخزن', reports:'تقارير' };
-const SUBS = { home:'دفتر الشغل', jobs:'كل الشغل اللي داخل وخارج', calc:'احسب احتياج أي كمية', customers:'حساب كل عميل', stock:'الخام والحامل والمنتجات', reports:'كل شهر بحسابه' };
+const SUBS = { home:'Elite · دفتر الشغل', jobs:'كل الشغل اللي داخل وخارج', calc:'احسب احتياج أي كمية', customers:'حساب كل عميل', stock:'الخام والحامل والمنتجات', reports:'كل شهر بحسابه' };
 
 function go(view){
   ui.view = view;
@@ -1850,6 +1850,7 @@ function openSettings(){
   bomType = 'L60';
   openSheet(`
     <h2>الإعدادات</h2>
+    <div class="hint" style="margin:-4px 0 10px"><b style="font-size:15px;color:var(--ink)">Elite</b> — دفتر الشغل</div>
     <div class="note">هنا بتحدد كل نوع شغل بياخد إيه من المخزن. الافتراضي: قطعة <b>I</b> = مسورة بطولها + وش + قاعدة. قطعة <b>L</b> = مسورة بطولها + 15 سم زيادة (قطعة الكوع) + وش + قاعدة + كوع. أي رقم هنا يتعدل ويتحفظ.</div>
     <div class="chips" id="bomTypes" style="padding-bottom:10px">
       ${SHAPES.map(s=>LENGTHS.map(L=>`<button type="button" class="chip ${s+L===bomType?'on':''}" data-bomtype="${s+L}">${s} ${L}</button>`).join('')).join('')}
@@ -1922,7 +1923,7 @@ function doExport(){
   const blob = new Blob([data], { type:'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'shoghli-backup-' + today() + '.json';
+  a.download = 'elite-backup-' + today() + '.json';
   document.body.appendChild(a); a.click();
   setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
   state.settings = state.settings || {};
