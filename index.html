@@ -391,6 +391,7 @@ function fixProduct(pr){
     min: Number(pr.min)||0,
     perBagKg: Number(pr.perBagKg) || 7,
     rate: Number(pr.rate) || 0,
+    price: Number(pr.price) || 0,
     perCarton: Number(pr.perCarton)||0,
     qtyIn: Number(pr.qtyIn)||0, qtyOut: Number(pr.qtyOut)||0,
     countedIn: Number(pr.countedIn)||0, estIn: Number(pr.estIn)||0,
@@ -736,6 +737,18 @@ function renderReports(){
   });
   const custs = [...byCust.values()].sort((a,b)=>b.total-a.total);
 
+  const monthOf = ms => { const d = new Date(Number(ms)||0); return d.getFullYear()+'-'+pad(d.getMonth()+1); };
+  const prodRows = state.products.map(p=>{
+    const logs = (p.log||[]).filter(l=>monthOf(l.at)===m);
+    const packs = logs.filter(l=>l.kind==='pack');
+    const made = packs.reduce((s,l)=>s+(Number(l.pieces)||0),0);
+    const cartons = packs.reduce((s,l)=>s+(Number(l.cartons)||0),0);
+    const bags = packs.reduce((s,l)=>s+(Number(l.bags)||0),0);
+    const out = logs.filter(l=>l.kind==='out').reduce((s,l)=>s+(Number(l.pieces)||0),0);
+    const price = Number(p.price)||0;
+    return { p, made, cartons, bags, out, val: Math.round(out*price*100)/100 };
+  }).filter(r=>r.made || r.out);
+
   const used = { p_tube:0, p_was:0, p_base:0, p_elbow:0 };
   delivered.forEach(j=>{ Object.keys(j.usage||{}).forEach(pid=>{ if(used[pid]!==undefined) used[pid] += Number(j.usage[pid])||0; }); });
 
@@ -769,6 +782,20 @@ function renderReports(){
       <div class="calc-row"><div class="k">قاعدة</div><div class="v">${num(used.p_base)}</div></div>
       <div class="calc-row"><div class="k">كوع</div><div class="v">${num(used.p_elbow)}</div></div>
     </div>
+
+    ${prodRows.length? `<div class="section-title"><span>المنتجات الجاهزة الشهر ده</span></div>
+    <div class="card">
+      ${prodRows.map(r=>`<div class="calc-row">
+        <div>
+          <div class="k">${esc(r.p.name)}</div>
+          <div class="s">اتعمل ${num(r.made)} قطعة${r.cartons? ' ('+num(r.cartons)+' كرتونة)':''}${r.bags? ' · '+num(r.bags)+' كيس':''}</div>
+        </div>
+        <div style="text-align:left">
+          <div class="v">${num(r.out)} <small style="font-size:11.5px;color:var(--muted)">اتسلّم</small></div>
+          ${Number(r.p.price)? `<div class="s">${money(r.val)}</div>`:''}
+        </div>
+      </div>`).join('')}
+    </div>`:''}
 
     ${custs.length? `<div class="section-title"><span>حساب العملاء الشهر ده</span></div>
     <div class="card">
@@ -846,7 +873,8 @@ function renderCustomers(){
 function partCard(p){
   const b = balance(p);
   const low = b <= (Number(p.min)||0);
-  const sub = p.unit==='متر' ? rollsText(b) : '';
+  const bagKg = Number(p.perBagKg)||7;
+  const sub = p.unit==='متر' ? rollsText(b) : (p.bagOf ? 'يعني '+num(b*bagKg)+' كجم' : '');
   return `<div class="item">
     <div class="item-top">
       <div style="min-width:0">
@@ -856,9 +884,9 @@ function partCard(p){
       <div class="bal num ${low?'low':''}">${num(b)} <small>${esc(p.unit)}</small></div>
     </div>
     <div class="job-meta">
-      <span>داخل: <b>${num(p.qtyIn)}</b></span>
-      <span>خارج: <b>${num(p.qtyOut)}</b></span>
-      <span>حد التنبيه: <b>${num(p.min)}</b></span>
+      <span>داخل: <b>${num(p.qtyIn)}</b>${p.bagOf? ' ('+num((Number(p.qtyIn)||0)*bagKg)+' كجم)':''}</span>
+      <span>خارج: <b>${num(p.qtyOut)}</b>${p.bagOf? ' ('+num((Number(p.qtyOut)||0)*bagKg)+' كجم)':''}</span>
+      ${p.bagOf? `<span>وزن الكيس: <b>${num(bagKg)} كجم</b></span>` : `<span>حد التنبيه: <b>${num(p.min)}</b></span>`}
     </div>
     <div class="item-moves">
       <button class="btn sm primary" data-buy="${p.id}">استلام</button>
@@ -1642,9 +1670,13 @@ function openProdForm(id){
           <input id="prCarton" type="number" inputmode="numeric" min="0" step="1" placeholder="100" value="${p&&p.perCarton?num(p.perCarton):''}">
         </div>
         <div class="field">
-          <label for="prMin">حد التنبيه</label>
-          <input id="prMin" type="number" inputmode="numeric" min="0" step="1" value="${p?num(p.min||0):'0'}">
+          <label for="prPrice">سعر القطعة (اختياري)</label>
+          <input id="prPrice" type="number" inputmode="decimal" min="0" step="0.5" placeholder="—" value="${p&&p.price?num(p.price):''}">
         </div>
+      </div>
+      <div class="field">
+        <label for="prMin">حد التنبيه</label>
+        <input id="prMin" type="number" inputmode="numeric" min="0" step="1" value="${p?num(p.min||0):'0'}">
       </div>
       <div class="hint">النسبة (قطعة/كجم) بتتحسب لوحدها من أول تفريغ، مش محتاج تكتبها.</div>
       <div class="sheet-actions">
@@ -1664,6 +1696,7 @@ function saveProdForm(form){
   if(!p){ p = { id: uid('pr'), unit:'قطعة', qtyIn:0, qtyOut:0, countedIn:0, estIn:0, log:[], createdAt: Date.now() }; state.products.push(p); }
   p.name = name;
   p.perCarton = Number(document.getElementById('prCarton').value)||0;
+  p.price = Number(document.getElementById('prPrice').value)||0;
   p.min = Number(document.getElementById('prMin').value)||0;
   save(); closeSheet(); render(); toast('اتحفظ');
 }
